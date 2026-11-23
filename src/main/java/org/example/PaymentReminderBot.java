@@ -12,10 +12,15 @@ import org.telegram.telegrambots.meta.generics.TelegramClient;
 public class PaymentReminderBot implements SpringLongPollingBot, LongPollingSingleThreadUpdateConsumer {
     private final TelegramClient telegramClient;
     private final String botToken;
+    private final InvoiceHandler invoiceHandler;
 
-    public PaymentReminderBot(TelegramClient telegramClient, @Value("${telegram.bot.token}") String botToken) {
+    private final static String NO_START = "Для того чтобы продолжить работу в боту, вызовите команду /start";
+
+
+    public PaymentReminderBot(TelegramClient telegramClient, @Value("${telegram.bot.token}") String botToken, InvoiceHandler invoiceHandler) {
         this.telegramClient = telegramClient;
         this.botToken = botToken;
+        this.invoiceHandler = invoiceHandler;
     }
 
     @Override
@@ -34,19 +39,22 @@ public class PaymentReminderBot implements SpringLongPollingBot, LongPollingSing
             long chatId = update.getMessage().getChatId();
             String userText = update.getMessage().getText();
 
+            SendMessage message;
             if (userText.startsWith("/start")) {
-                sendMessage(chatId, "Привет");
+                message = invoiceHandler.replyToStart(chatId);
+            } else {
+                message = SendMessage.builder()
+                        .chatId(chatId)
+                        .text(NO_START)
+                        .build();
             }
+            executeMessage(message);
         }
     }
 
-    private void sendMessage(long chatId, String text) {
-        SendMessage sendMessage = SendMessage.builder()
-                .chatId(chatId)
-                .text(text)
-                .build();
+    private void executeMessage(SendMessage message) {
         try {
-            telegramClient.execute(sendMessage);
+            telegramClient.execute(message);
         } catch (Exception e) {
             e.printStackTrace();
         }
