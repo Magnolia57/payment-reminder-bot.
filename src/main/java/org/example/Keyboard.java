@@ -1,7 +1,10 @@
 package org.example;
 
 import org.springframework.stereotype.Component;
+import org.telegram.telegrambots.meta.api.objects.replykeyboard.InlineKeyboardMarkup;
 import org.telegram.telegrambots.meta.api.objects.replykeyboard.ReplyKeyboardMarkup;
+import org.telegram.telegrambots.meta.api.objects.replykeyboard.buttons.InlineKeyboardButton;
+import org.telegram.telegrambots.meta.api.objects.replykeyboard.buttons.InlineKeyboardRow;
 import org.telegram.telegrambots.meta.api.objects.replykeyboard.buttons.KeyboardRow;
 
 import java.util.ArrayList;
@@ -9,7 +12,7 @@ import java.util.List;
 
 @Component
 public class Keyboard {
-private final static String CREATE_BUTTON = "Создать счет";
+private final static String CREATE_BUTTON = "Создать счёт";
 
     public ReplyKeyboardMarkup createInvoiceKeyboard(){
         KeyboardRow row = new KeyboardRow();
@@ -22,4 +25,26 @@ private final static String CREATE_BUTTON = "Создать счет";
                 .build();
 
     }
+    public InlineKeyboardMarkup createInvoiceFieldsKeyboard(){
+        List<InlineKeyboardRow> list = new ArrayList<>();
+        InlineKeyboardRow row = new InlineKeyboardRow();
+        InlineKeyboardRow row1 = new InlineKeyboardRow();
+        InlineKeyboardButton addClientButton = InlineKeyboardButton.builder()
+                .callbackData("invoice_client")
+                .text("ФИО клиента")
+                .build();
+        InlineKeyboardButton addServiceButton = InlineKeyboardButton.builder()
+                .callbackData("invoice_service")
+                .text("Вид услуги")
+                .build();
+        row.add(addClientButton);
+        row1.add(addServiceButton);
+        list.add(row);
+        list.add(row1);
+
+        return InlineKeyboardMarkup.builder()
+                .keyboard(list)
+                .build();
+    }
+
 }

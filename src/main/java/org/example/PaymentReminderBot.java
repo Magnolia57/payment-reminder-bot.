@@ -4,6 +4,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.telegram.telegrambots.longpolling.starter.SpringLongPollingBot;
 import org.telegram.telegrambots.longpolling.util.LongPollingSingleThreadUpdateConsumer;
+import org.telegram.telegrambots.meta.api.methods.AnswerCallbackQuery;
 import org.telegram.telegrambots.meta.api.methods.send.SendMessage;
 import org.telegram.telegrambots.meta.api.objects.Update;
 import org.telegram.telegrambots.meta.generics.TelegramClient;
@@ -35,13 +36,21 @@ public class PaymentReminderBot implements SpringLongPollingBot, LongPollingSing
 
     @Override
     public void consume(Update update) {
+        if (update.hasCallbackQuery()) {
+            SendMessage message = invoiceHandler.replyToCallback(update.getCallbackQuery());
+            executeMessage(message);
+            answerCallbackQuery(update.getCallbackQuery().getId());
+            return;
+        }
+
         if (update.hasMessage() && update.getMessage().hasText()) {
             long chatId = update.getMessage().getChatId();
             String userText = update.getMessage().getText();
-
             SendMessage message;
             if (userText.startsWith("/start")) {
                 message = invoiceHandler.replyToStart(chatId);
+            } else if (userText.equals("Создать счёт")) {
+                message = invoiceHandler.replyToCreateInvoice(chatId);
             } else {
                 message = SendMessage.builder()
                         .chatId(chatId)
@@ -50,11 +59,24 @@ public class PaymentReminderBot implements SpringLongPollingBot, LongPollingSing
             }
             executeMessage(message);
         }
+
+
     }
 
     private void executeMessage(SendMessage message) {
         try {
             telegramClient.execute(message);
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
+    private void answerCallbackQuery(String callbackQueryId) {
+        AnswerCallbackQuery answer = AnswerCallbackQuery.builder()
+                .callbackQueryId(callbackQueryId)
+                .build();
+        try {
+            telegramClient.execute(answer);
         } catch (Exception e) {
             e.printStackTrace();
         }
