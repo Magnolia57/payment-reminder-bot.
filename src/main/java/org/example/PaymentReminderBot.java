@@ -1,5 +1,6 @@
 package org.example;
 
+import org.example.entities.Invoice;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.telegram.telegrambots.longpolling.starter.SpringLongPollingBot;
@@ -15,7 +16,7 @@ public class PaymentReminderBot implements SpringLongPollingBot, LongPollingSing
     private final String botToken;
     private final InvoiceHandler invoiceHandler;
 
-    private final static String NO_START = "Для того чтобы продолжить работу в боту, вызовите команду /start";
+
 
 
     public PaymentReminderBot(TelegramClient telegramClient, @Value("${telegram.bot.token}") String botToken, InvoiceHandler invoiceHandler) {
@@ -51,11 +52,9 @@ public class PaymentReminderBot implements SpringLongPollingBot, LongPollingSing
                 message = invoiceHandler.replyToStart(chatId);
             } else if (userText.equals("Создать счёт")) {
                 message = invoiceHandler.replyToCreateInvoice(chatId);
+
             } else {
-                message = SendMessage.builder()
-                        .chatId(chatId)
-                        .text(NO_START)
-                        .build();
+                message = invoiceHandler.handleText(chatId,userText);
             }
             executeMessage(message);
         }
