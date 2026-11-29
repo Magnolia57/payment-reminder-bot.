@@ -5,8 +5,11 @@ import org.springframework.stereotype.Component;
 import org.telegram.telegrambots.meta.api.methods.send.SendMessage;
 import org.telegram.telegrambots.meta.api.objects.CallbackQuery;
 
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 
 
 @Component
@@ -16,10 +19,12 @@ public class InvoiceHandler {
     private final Map<Long, Invoice> dataMemory;
 
     private final static String START_TEXT = "Привет! нажмите на кнопку, что бы создать новый счет";
-    private final static String ADD_CLIENT_NAME = "Добавьте ФИО клиента";
+    private final static String ADD_CLIENT_NAME = "Введите ФИО клиента";
     private final static String ADD_SERVICE = "Введите услугу";
+    private final static String ADD_AMOUNT = "Введите сумму в рублях, например: 1500.50";
+    private final static String ADD_DEADLINE = " Введите срок оплаты в формате ДД.ММ.ГГГГ, например: 30.12.2026";
     private final static String NO_START = "Для того чтобы продолжить работу в боте, вызовите команду /start";
-    private final static String NO_CLICK ="Для того чтобы продолжить работу в боте, нажмите на кнопку Создать счйт";
+    private final static String NO_CLICK = "Для того чтобы продолжить работу в боте, нажмите на кнопку Создать счёт";
 
     public InvoiceHandler(Keyboard keyboard, Map<Long, UserStatus> chatState, Map<Long, Invoice> dataMemory) {
         this.keyboard = keyboard;
@@ -51,27 +56,70 @@ public class InvoiceHandler {
         Invoice invoice = dataMemory.get(chatId);
         if (currentStatus == null) {
             text = NO_START;
-        }else if(invoice == null){
+        } else if (invoice == null) {
             text = NO_CLICK;
-        }else {
-        switch (currentStatus) {
-            case WAITING_FOR_CLIENT -> {
-                invoice.setClientName(userText);
-                text = "ФИО клиента добавлено!";
-            }
-            case WAITING_FOR_SERVICE -> {
-                invoice.setService(userText);
-                chatState.put(chatId, UserStatus.CREATE_INVOICE);
-                text = "Услуга добавлена!";
-            }
-            case CREATE_INVOICE -> {
-                return SendMessage.builder()
-                        .chatId(chatId)
-                        .text("Чтобы заполнить данные, воспользуйтесь кнопками.")
-                        .build();
+        } else {
+            switch (currentStatus) {
+                case WAITING_FOR_CLIENT -> {
+                    invoice.setClientName(userText);
+                    chatState.put(chatId, UserStatus.CREATE_INVOICE);
+                    text = "ФИО клиента добавлено!";
+                }
+                case WAITING_FOR_SERVICE -> {
+                    invoice.setService(userText);
+                    chatState.put(chatId, UserStatus.CREATE_INVOICE);
+                    text = "Услуга добавлена!";
+                }
+                case WAITING_FOR_AMOUNT -> {
+                    String normalizedText = userText.replace(',', '.');
+                    try {
+                        BigDecimal amount = new BigDecimal(normalizedText.trim());
+                        if (amount.compareTo(BigDecimal.ZERO) <= 0) {
+                            return SendMessage.builder()
+                                    .chatId(chatId)
+                                    .text("Введите положительную сумму")
+                                    .build();
+                        }
+                        invoice.setTotalSum(amount);
+                        chatState.put(chatId, UserStatus.CREATE_INVOICE);
+                        text = " Сумма сохранена";
+                    } catch (NumberFormatException e) {
+                        return SendMessage.builder()
+                                .chatId(chatId)
+                                .text("Не удалось распознать сумму. Введите положительное число, например: 1500.50")
+                                .build();
+                    }
+                }
+                case WAITING_FOR_DEADLINE -> {
+                    DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd.MM.yyyy");
+
+                    try {
+                        LocalDate deadline = LocalDate.parse(userText.trim(), formatter);
+                        if (deadline.isBefore(LocalDate.now())) {
+                            return SendMessage.builder()
+                                    .chatId(chatId)
+                                    .text("Эта дата уже прошла. Укажите сегодняшний или будущий срок оплаты")
+                                    .build();
+                        }
+                        invoice.setDateExpiration(deadline);
+                        chatState.put(chatId, UserStatus.CREATE_INVOICE);
+                        text = "Срок оплаты сохранён";
+
+                    } catch (DateTimeParseException e) {
+                        return SendMessage.builder()
+                                .chatId(chatId)
+                                .text("Неверный формат даты. Используйте ДД.ММ.ГГГГ, например: 30.12.2026")
+                                .build();
+                    }
+                }
+                case CREATE_INVOICE -> {
+                    return SendMessage.builder()
+                            .chatId(chatId)
+                            .text("Чтобы заполнить данные, воспользуйтесь кнопками.")
+                            .build();
+                }
             }
         }
-}
         return SendMessage.builder()
                 .chatId(chatId)
                 .text(text)
@@ -96,6 +144,20 @@ public class InvoiceHandler {
             return SendMessage.builder()
                     .chatId(chatId)
                     .text(ADD_SERVICE)
+                    .build();
+        }
+        if (callBackData.equals("invoice_amount")) {
+            chatState.put(chatId, UserStatus.WAITING_FOR_AMOUNT);
+            return SendMessage.builder()
+                    .chatId(chatId)
+                    .text(ADD_AMOUNT)
+                    .build();
+        }
+        if (callBackData.equals("invoice_deadline")) {
+            chatState.put(chatId, UserStatus.WAITING_FOR_DEADLINE);
+            return SendMessage.builder()
+                    .chatId(chatId)
+                    .text(ADD_DEADLINE)
                     .build();
         }
         return SendMessage.builder()

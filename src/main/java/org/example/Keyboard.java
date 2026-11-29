@@ -12,12 +12,12 @@ import java.util.List;
 
 @Component
 public class Keyboard {
-private final static String CREATE_BUTTON = "Создать счёт";
+    private final static String CREATE_BUTTON = "Создать счёт";
 
-    public ReplyKeyboardMarkup createInvoiceKeyboard(){
+    public ReplyKeyboardMarkup createInvoiceKeyboard() {
         KeyboardRow row = new KeyboardRow();
         row.add(CREATE_BUTTON);
-        List <KeyboardRow> list = new ArrayList<>();
+        List<KeyboardRow> list = new ArrayList<>();
         list.add(row);
         return ReplyKeyboardMarkup.builder()
                 .keyboard(list)
@@ -25,22 +25,41 @@ private final static String CREATE_BUTTON = "Создать счёт";
                 .build();
 
     }
-    public InlineKeyboardMarkup createInvoiceFieldsKeyboard(){
+
+    public InlineKeyboardMarkup createInvoiceFieldsKeyboard() {
         List<InlineKeyboardRow> list = new ArrayList<>();
         InlineKeyboardRow row = new InlineKeyboardRow();
         InlineKeyboardRow row1 = new InlineKeyboardRow();
+        InlineKeyboardRow row2 = new InlineKeyboardRow();
+        InlineKeyboardRow row3 = new InlineKeyboardRow();
         InlineKeyboardButton addClientButton = InlineKeyboardButton.builder()
                 .callbackData("invoice_client")
                 .text("ФИО клиента")
                 .build();
+
         InlineKeyboardButton addServiceButton = InlineKeyboardButton.builder()
                 .callbackData("invoice_service")
                 .text("Вид услуги")
                 .build();
+
+        InlineKeyboardButton addAmountButton = InlineKeyboardButton.builder()
+                .callbackData("invoice_amount")
+                .text("Сумма")
+                .build();
+
+        InlineKeyboardButton addDeadlineButton = InlineKeyboardButton.builder()
+                .callbackData("invoice_deadline")
+                .text("Срок оплаты")
+                .build();
+
         row.add(addClientButton);
         row1.add(addServiceButton);
+        row2.add(addAmountButton);
+        row3.add(addDeadlineButton);
         list.add(row);
         list.add(row1);
+        list.add(row2);
+        list.add(row3);
 
         return InlineKeyboardMarkup.builder()
                 .keyboard(list)

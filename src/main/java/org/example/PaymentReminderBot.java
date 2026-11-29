@@ -1,6 +1,5 @@
 package org.example;
 
-import org.example.entities.Invoice;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.telegram.telegrambots.longpolling.starter.SpringLongPollingBot;
