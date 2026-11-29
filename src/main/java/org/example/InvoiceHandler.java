@@ -1,6 +1,10 @@
 package org.example;
 
 import org.example.entities.Invoice;
+import org.example.entities.InvoiceStatus;
+import org.example.entities.User;
+import org.example.repositories.InvoiceRepository;
+import org.example.repositories.UserRepository;
 import org.springframework.stereotype.Component;
 import org.telegram.telegrambots.meta.api.methods.send.SendMessage;
 import org.telegram.telegrambots.meta.api.objects.CallbackQuery;
@@ -10,6 +14,7 @@ import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.Map;
+import java.util.Optional;
 
 
 @Component
@@ -17,19 +22,23 @@ public class InvoiceHandler {
     private final Keyboard keyboard;
     private final Map<Long, UserStatus> chatState;
     private final Map<Long, Invoice> dataMemory;
+    private final UserRepository userRepository;
+    private final InvoiceRepository invoiceRepository;
 
     private final static String START_TEXT = "Привет! нажмите на кнопку, что бы создать новый счет";
     private final static String ADD_CLIENT_NAME = "Введите ФИО клиента";
     private final static String ADD_SERVICE = "Введите услугу";
     private final static String ADD_AMOUNT = "Введите сумму в рублях, например: 1500.50";
-    private final static String ADD_DEADLINE = " Введите срок оплаты в формате ДД.ММ.ГГГГ, например: 30.12.2026";
+    private final static String ADD_DEADLINE = "nfВведите срок оплаты в формате ДД.ММ.ГГГГ, например: 30.12.2026";
     private final static String NO_START = "Для того чтобы продолжить работу в боте, вызовите команду /start";
     private final static String NO_CLICK = "Для того чтобы продолжить работу в боте, нажмите на кнопку Создать счёт";
 
-    public InvoiceHandler(Keyboard keyboard, Map<Long, UserStatus> chatState, Map<Long, Invoice> dataMemory) {
+    public InvoiceHandler(Keyboard keyboard, Map<Long, UserStatus> chatState, Map<Long, Invoice> dataMemory, UserRepository userRepository, InvoiceRepository invoiceRepository) {
         this.keyboard = keyboard;
         this.chatState = chatState;
         this.dataMemory = dataMemory;
+        this.userRepository = userRepository;
+        this.invoiceRepository = invoiceRepository;
     }
 
     public SendMessage replyToStart(long chatId) {
@@ -40,9 +49,23 @@ public class InvoiceHandler {
                 .build();
     }
 
-    public SendMessage replyToCreateInvoice(long chatId) {
+    public SendMessage replyToCreateInvoice(long chatId, long telegramUserId) {
         Invoice invoice = new Invoice();
-        dataMemory.put(chatId, invoice);
+        Optional<User> userOptional = userRepository.findByTelegramId(telegramUserId);
+        if (userOptional.isEmpty()) {
+            return SendMessage.builder()
+                    .chatId(chatId)
+                    .text(" Не удалось определить ваш профиль. Создание счёта сейчас недоступно")
+                    .build();
+        } else {
+            User user = userOptional.get();
+            invoice.setFreelancer(user);
+            invoice.setPaidSum(BigDecimal.ZERO);
+            invoice.setDateOfCreation(LocalDate.now());
+            invoice.setStatus(InvoiceStatus.CREATED);
+            dataMemory.put(chatId, invoice);
+
+        }
         return SendMessage.builder()
                 .chatId(chatId)
                 .text("Для того, чтобы создать счёт заполните следующие данные")
@@ -110,6 +133,19 @@ public class InvoiceHandler {
                                 .chatId(chatId)
                                 .text("Неверный формат даты. Используйте ДД.ММ.ГГГГ, например: 30.12.2026")
                                 .build();
+                    }
+                    if (invoice.getClientName() != null && !invoice.getClientName().isBlank() && invoice.getFreelancer() != null
+                            && invoice.getService() != null && !invoice.getService().isBlank()
+                            && invoice.getDateOfCreation() != null && invoice.getDateExpiration() != null
+                            && invoice.getPaidSum() != null && invoice.getTotalSum() != null) {
+                        invoiceRepository.save(invoice);
+                        chatState.put(chatId,UserStatus.MAIN_MENU);
+                        dataMemory.remove(chatId);
+                        return SendMessage.builder()
+                                .chatId(chatId)
+                                .text("Счёт успешно добавлен!")
+                                .build();
+
                     }
                 }
                 case CREATE_INVOICE -> {
