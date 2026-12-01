@@ -15,6 +15,7 @@ import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 
 
 @Component
@@ -32,6 +33,10 @@ public class InvoiceHandler {
     private final static String ADD_DEADLINE = "nfВведите срок оплаты в формате ДД.ММ.ГГГГ, например: 30.12.2026";
     private final static String NO_START = "Для того чтобы продолжить работу в боте, вызовите команду /start";
     private final static String NO_CLICK = "Для того чтобы продолжить работу в боте, нажмите на кнопку Создать счёт";
+    private final static String BOT_LINK_PREFIX = "https://t.me/";
+    private final static String BOT_NAME = "paymentReminder1_bot";
+    private final static String  INVOICE_START_PREFIX = "?start=invoice_";
+
 
     public InvoiceHandler(Keyboard keyboard, Map<Long, UserStatus> chatState, Map<Long, Invoice> dataMemory, UserRepository userRepository, InvoiceRepository invoiceRepository) {
         this.keyboard = keyboard;
@@ -51,6 +56,9 @@ public class InvoiceHandler {
 
     public SendMessage replyToCreateInvoice(long chatId, long telegramUserId) {
         Invoice invoice = new Invoice();
+        UUID randomUUID =  UUID.randomUUID();
+        String inviteCode = randomUUID.toString();
+        invoice.setInviteCode(inviteCode);
         Optional<User> userOptional = userRepository.findByTelegramId(telegramUserId);
         if (userOptional.isEmpty()) {
             return SendMessage.builder()
@@ -143,7 +151,7 @@ public class InvoiceHandler {
                         dataMemory.remove(chatId);
                         return SendMessage.builder()
                                 .chatId(chatId)
-                                .text("Счёт успешно добавлен!")
+                                .text("Счёт успешно добавлен! Отправьте эту ссылку заказчику, что бы прекрепить счёт: " + BOT_LINK_PREFIX +BOT_NAME+INVOICE_START_PREFIX+invoice.getInviteCode())
                                 .build();
 
                     }

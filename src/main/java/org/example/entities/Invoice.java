@@ -43,6 +43,9 @@ public class Invoice {
     @JoinColumn(name = "client_id")
     private User client;
 
+    @Column(name = "invite_code")
+    private String inviteCode;
+
     public Invoice() {
 
     }
@@ -125,5 +128,13 @@ public class Invoice {
 
     public User getClient() {
         return client;
+    }
+
+    public void setInviteCode(String inviteCode) {
+        this.inviteCode = inviteCode;
+    }
+
+    public String getInviteCode() {
+        return inviteCode;
     }
 }

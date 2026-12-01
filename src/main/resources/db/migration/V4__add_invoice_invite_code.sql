@@ -1,0 +1,2 @@
+ALTER TABLE invoices
+ADD COLUMN invite_code VARCHAR(36) UNIQUE
