@@ -46,11 +46,22 @@ public class InvoiceHandler {
         this.invoiceRepository = invoiceRepository;
     }
 
-    public SendMessage replyToStart(long chatId) {
+    public SendMessage replyToStart(long chatId, long telegramUserId) {
+        Optional <User> userOptional = userRepository.findByTelegramId(telegramUserId);
+        if (userOptional.isEmpty()){
+            User user = new User();
+            user.setTelegramId(telegramUserId);
+            userRepository.save(user);
+        }
         return SendMessage.builder()
                 .chatId(chatId)
                 .text(START_TEXT)
                 .replyMarkup(keyboard.createInvoiceKeyboard())
+                .build();
+    } public SendMessage  replyToInvoiceLink(long chatId){
+        return SendMessage.builder()
+                .chatId(chatId)
+                .text("Ссылка на счёт распознана")
                 .build();
     }
 
