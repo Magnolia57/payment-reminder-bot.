@@ -36,6 +36,7 @@ public class InvoiceHandler {
     private final static String BOT_LINK_PREFIX = "https://t.me/";
     private final static String BOT_NAME = "paymentReminder1_bot";
     private final static String  INVOICE_START_PREFIX = "?start=invoice_";
+    private final static String INVITE_CODE_PREFIX = "/start invoice_";
 
 
     public InvoiceHandler(Keyboard keyboard, Map<Long, UserStatus> chatState, Map<Long, Invoice> dataMemory, UserRepository userRepository, InvoiceRepository invoiceRepository) {
@@ -58,11 +59,32 @@ public class InvoiceHandler {
                 .text(START_TEXT)
                 .replyMarkup(keyboard.createInvoiceKeyboard())
                 .build();
-    } public SendMessage  replyToInvoiceLink(long chatId){
-        return SendMessage.builder()
-                .chatId(chatId)
-                .text("Ссылка на счёт распознана")
-                .build();
+    }
+    public SendMessage  replyToInvoiceLink(long chatId,String userText,long telegramUserId){
+        String inviteCode = userText.substring(INVITE_CODE_PREFIX.length());
+        Optional <Invoice> invoiceOptional = invoiceRepository.findByInviteCode(inviteCode);
+        if (invoiceOptional.isEmpty()){
+            return SendMessage.builder()
+                    .chatId(chatId)
+                    .text("Счет не найден")
+                    .build();
+        }
+        Invoice invoice = invoiceOptional.get();
+        Optional<User> clientOptional = userRepository.findByTelegramId(telegramUserId);
+        if (clientOptional.isEmpty()) {
+            return  SendMessage.builder()
+                    .chatId(chatId)
+                    .text("Пользователь не найден")
+                    .build();
+        }
+            User client = clientOptional.get();
+            invoice.setClient(client);
+            invoiceRepository.save(invoice);
+            return SendMessage.builder()
+                    .chatId(chatId)
+                    .text("Ссылка на счёт распознана")
+                    .build();
+
     }
 
     public SendMessage replyToCreateInvoice(long chatId, long telegramUserId) {
