@@ -25,6 +25,7 @@ public class InvoiceHandler {
     private final Map<Long, Invoice> dataMemory;
     private final UserRepository userRepository;
     private final InvoiceRepository invoiceRepository;
+    private final InvoiceService invoiceService;
 
     private final static String START_TEXT = "Привет! нажмите на кнопку, что бы создать новый счет";
     private final static String ADD_CLIENT_NAME = "Введите ФИО клиента";
@@ -35,21 +36,22 @@ public class InvoiceHandler {
     private final static String NO_CLICK = "Для того чтобы продолжить работу в боте, нажмите на кнопку Создать счёт";
     private final static String BOT_LINK_PREFIX = "https://t.me/";
     private final static String BOT_NAME = "paymentReminder1_bot";
-    private final static String  INVOICE_START_PREFIX = "?start=invoice_";
+    private final static String INVOICE_START_PREFIX = "?start=invoice_";
     private final static String INVITE_CODE_PREFIX = "/start invoice_";
 
 
-    public InvoiceHandler(Keyboard keyboard, Map<Long, UserStatus> chatState, Map<Long, Invoice> dataMemory, UserRepository userRepository, InvoiceRepository invoiceRepository) {
+    public InvoiceHandler(Keyboard keyboard, Map<Long, UserStatus> chatState, Map<Long, Invoice> dataMemory, UserRepository userRepository, InvoiceRepository invoiceRepository,InvoiceService invoiceService) {
         this.keyboard = keyboard;
         this.chatState = chatState;
         this.dataMemory = dataMemory;
         this.userRepository = userRepository;
         this.invoiceRepository = invoiceRepository;
+        this.invoiceService = invoiceService;
     }
 
     public SendMessage replyToStart(long chatId, long telegramUserId) {
-        Optional <User> userOptional = userRepository.findByTelegramId(telegramUserId);
-        if (userOptional.isEmpty()){
+        Optional<User> userOptional = userRepository.findByTelegramId(telegramUserId);
+        if (userOptional.isEmpty()) {
             User user = new User();
             user.setTelegramId(telegramUserId);
             userRepository.save(user);
@@ -60,36 +62,36 @@ public class InvoiceHandler {
                 .replyMarkup(keyboard.createInvoiceKeyboard())
                 .build();
     }
-    public SendMessage  replyToInvoiceLink(long chatId,String userText,long telegramUserId){
-        String inviteCode = userText.substring(INVITE_CODE_PREFIX.length());
-        Optional <Invoice> invoiceOptional = invoiceRepository.findByInviteCode(inviteCode);
-        if (invoiceOptional.isEmpty()){
-            return SendMessage.builder()
-                    .chatId(chatId)
-                    .text("Счет не найден")
-                    .build();
-        }
-        Invoice invoice = invoiceOptional.get();
-        Optional<User> clientOptional = userRepository.findByTelegramId(telegramUserId);
-        if (clientOptional.isEmpty()) {
-            return  SendMessage.builder()
-                    .chatId(chatId)
-                    .text("Пользователь не найден")
-                    .build();
-        }
-            User client = clientOptional.get();
-            invoice.setClient(client);
-            invoiceRepository.save(invoice);
-            return SendMessage.builder()
-                    .chatId(chatId)
-                    .text("Ссылка на счёт распознана")
-                    .build();
 
+    public SendMessage replyToInvoiceLink(long chatId, String userText, long telegramUserId) {
+        String inviteCode = userText.substring(INVITE_CODE_PREFIX.length());
+        switch (invoiceService.invoiceLink(inviteCode,telegramUserId)){
+            case INVOICE_NOT_FOUND -> {
+                return SendMessage.builder()
+                        .chatId(chatId)
+                        .text("Счёт не найден")
+                        .build();
+            }case SELF_LINK -> {
+                return SendMessage.builder()
+                        .chatId(chatId)
+                        .text("Перешлите ссылку клиенту!")
+                        .build();
+            }case CLIENT_ATTACHED -> {
+                return SendMessage.builder()
+                        .chatId(chatId)
+                        .text("Ссылка на счёт распознана")
+                        .build();
+            }
+        }
+        return SendMessage.builder()
+                .chatId(chatId)
+                .text("Ссылка на счёт не распознана")
+                .build();
     }
 
     public SendMessage replyToCreateInvoice(long chatId, long telegramUserId) {
         Invoice invoice = new Invoice();
-        UUID randomUUID =  UUID.randomUUID();
+        UUID randomUUID = UUID.randomUUID();
         String inviteCode = randomUUID.toString();
         invoice.setInviteCode(inviteCode);
         Optional<User> userOptional = userRepository.findByTelegramId(telegramUserId);
@@ -180,11 +182,11 @@ public class InvoiceHandler {
                             && invoice.getDateOfCreation() != null && invoice.getDateExpiration() != null
                             && invoice.getPaidSum() != null && invoice.getTotalSum() != null) {
                         invoiceRepository.save(invoice);
-                        chatState.put(chatId,UserStatus.MAIN_MENU);
+                        chatState.put(chatId, UserStatus.MAIN_MENU);
                         dataMemory.remove(chatId);
                         return SendMessage.builder()
                                 .chatId(chatId)
-                                .text("Счёт успешно добавлен! Отправьте эту ссылку заказчику, что бы прекрепить счёт: " + BOT_LINK_PREFIX +BOT_NAME+INVOICE_START_PREFIX+invoice.getInviteCode())
+                                .text("Счёт успешно добавлен! Отправьте эту ссылку заказчику, что бы прекрепить счёт: " + BOT_LINK_PREFIX + BOT_NAME + INVOICE_START_PREFIX + invoice.getInviteCode())
                                 .build();
 
                     }
@@ -200,6 +202,12 @@ public class InvoiceHandler {
         return SendMessage.builder()
                 .chatId(chatId)
                 .text(text)
+                .build();
+    }
+    public SendMessage replyToMyInvoices(long chatId){
+        return SendMessage.builder()
+                .chatId(chatId)
+                .text("Пока недоступно ")
                 .build();
     }
 

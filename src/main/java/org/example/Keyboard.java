@@ -13,10 +13,12 @@ import java.util.List;
 @Component
 public class Keyboard {
     private final static String CREATE_BUTTON = "Создать счёт";
+    private final static String MY_INVOICES_BUTTON = "Мои счета";
 
     public ReplyKeyboardMarkup createInvoiceKeyboard() {
         KeyboardRow row = new KeyboardRow();
         row.add(CREATE_BUTTON);
+        row.add(MY_INVOICES_BUTTON);
         List<KeyboardRow> list = new ArrayList<>();
         list.add(row);
         return ReplyKeyboardMarkup.builder()

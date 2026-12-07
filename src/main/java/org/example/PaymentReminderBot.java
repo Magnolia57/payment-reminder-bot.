@@ -16,8 +16,6 @@ public class PaymentReminderBot implements SpringLongPollingBot, LongPollingSing
     private final InvoiceHandler invoiceHandler;
 
 
-
-
     public PaymentReminderBot(TelegramClient telegramClient, @Value("${telegram.bot.token}") String botToken, InvoiceHandler invoiceHandler) {
         this.telegramClient = telegramClient;
         this.botToken = botToken;
@@ -49,15 +47,16 @@ public class PaymentReminderBot implements SpringLongPollingBot, LongPollingSing
             long telegramUserId = update.getMessage().getFrom().getId();
             SendMessage message;
             if (userText.equals("/start")) {
-                message = invoiceHandler.replyToStart(chatId,telegramUserId);
+                message = invoiceHandler.replyToStart(chatId, telegramUserId);
             } else if (userText.startsWith("/start invoice_")) {
-                message = invoiceHandler.replyToInvoiceLink(chatId,userText,telegramUserId);
+                message = invoiceHandler.replyToInvoiceLink(chatId, userText, telegramUserId);
 
             } else if (userText.equals("Создать счёт")) {
-                message = invoiceHandler.replyToCreateInvoice(chatId,telegramUserId);
-
-            }  else {
-                message = invoiceHandler.handleText(chatId,userText);
+                message = invoiceHandler.replyToCreateInvoice(chatId, telegramUserId);
+            } else if (userText.equals("Мои счета")) {
+                message = invoiceHandler.replyToMyInvoices(chatId);
+            } else {
+                message = invoiceHandler.handleText(chatId, userText);
             }
             executeMessage(message);
         }
