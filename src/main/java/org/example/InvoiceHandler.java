@@ -1,7 +1,6 @@
 package org.example;
 
 import org.example.entities.Invoice;
-import org.example.entities.InvoiceStatus;
 import org.example.entities.User;
 import org.example.repositories.InvoiceRepository;
 import org.example.repositories.UserRepository;
@@ -9,13 +8,9 @@ import org.springframework.stereotype.Component;
 import org.telegram.telegrambots.meta.api.methods.send.SendMessage;
 import org.telegram.telegrambots.meta.api.objects.CallbackQuery;
 
-import java.math.BigDecimal;
-import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
-import java.time.format.DateTimeParseException;
 import java.util.Map;
 import java.util.Optional;
-import java.util.UUID;
+
 
 
 @Component
@@ -31,7 +26,7 @@ public class InvoiceHandler {
     private final static String ADD_CLIENT_NAME = "Введите ФИО клиента";
     private final static String ADD_SERVICE = "Введите услугу";
     private final static String ADD_AMOUNT = "Введите сумму в рублях, например: 1500.50";
-    private final static String ADD_DEADLINE = "nfВведите срок оплаты в формате ДД.ММ.ГГГГ, например: 30.12.2026";
+    private final static String ADD_DEADLINE = "Введите срок оплаты в формате ДД.ММ.ГГГГ, например: 30.12.2026";
     private final static String NO_START = "Для того чтобы продолжить работу в боте, вызовите команду /start";
     private final static String NO_CLICK = "Для того чтобы продолжить работу в боте, нажмите на кнопку Создать счёт";
     private final static String BOT_LINK_PREFIX = "https://t.me/";
@@ -40,7 +35,7 @@ public class InvoiceHandler {
     private final static String INVITE_CODE_PREFIX = "/start invoice_";
 
 
-    public InvoiceHandler(Keyboard keyboard, Map<Long, UserStatus> chatState, Map<Long, Invoice> dataMemory, UserRepository userRepository, InvoiceRepository invoiceRepository,InvoiceService invoiceService) {
+    public InvoiceHandler(Keyboard keyboard, Map<Long, UserStatus> chatState, Map<Long, Invoice> dataMemory, UserRepository userRepository, InvoiceRepository invoiceRepository, InvoiceService invoiceService) {
         this.keyboard = keyboard;
         this.chatState = chatState;
         this.dataMemory = dataMemory;
@@ -65,18 +60,20 @@ public class InvoiceHandler {
 
     public SendMessage replyToInvoiceLink(long chatId, String userText, long telegramUserId) {
         String inviteCode = userText.substring(INVITE_CODE_PREFIX.length());
-        switch (invoiceService.invoiceLink(inviteCode,telegramUserId)){
+        switch (invoiceService.invoiceLink(inviteCode, telegramUserId)) {
             case INVOICE_NOT_FOUND -> {
                 return SendMessage.builder()
                         .chatId(chatId)
                         .text("Счёт не найден")
                         .build();
-            }case SELF_LINK -> {
+            }
+            case SELF_LINK -> {
                 return SendMessage.builder()
                         .chatId(chatId)
                         .text("Перешлите ссылку клиенту!")
                         .build();
-            }case CLIENT_ATTACHED -> {
+            }
+            case CLIENT_ATTACHED -> {
                 return SendMessage.builder()
                         .chatId(chatId)
                         .text("Ссылка на счёт распознана")
@@ -90,30 +87,21 @@ public class InvoiceHandler {
     }
 
     public SendMessage replyToCreateInvoice(long chatId, long telegramUserId) {
-        Invoice invoice = new Invoice();
-        UUID randomUUID = UUID.randomUUID();
-        String inviteCode = randomUUID.toString();
-        invoice.setInviteCode(inviteCode);
-        Optional<User> userOptional = userRepository.findByTelegramId(telegramUserId);
-        if (userOptional.isEmpty()) {
+        Optional<Invoice> invoice = invoiceService.createInvoice(telegramUserId);
+        if (invoice.isEmpty()) {
             return SendMessage.builder()
                     .chatId(chatId)
                     .text(" Не удалось определить ваш профиль. Создание счёта сейчас недоступно")
                     .build();
         } else {
-            User user = userOptional.get();
-            invoice.setFreelancer(user);
-            invoice.setPaidSum(BigDecimal.ZERO);
-            invoice.setDateOfCreation(LocalDate.now());
-            invoice.setStatus(InvoiceStatus.CREATED);
-            dataMemory.put(chatId, invoice);
-
+            dataMemory.put(chatId, invoice.get());
         }
         return SendMessage.builder()
                 .chatId(chatId)
                 .text("Для того, чтобы создать счёт заполните следующие данные")
                 .replyMarkup(keyboard.createInvoiceFieldsKeyboard())
                 .build();
+
     }
 
     public SendMessage handleText(long chatId, String userText) {
@@ -137,58 +125,43 @@ public class InvoiceHandler {
                     text = "Услуга добавлена!";
                 }
                 case WAITING_FOR_AMOUNT -> {
-                    String normalizedText = userText.replace(',', '.');
-                    try {
-                        BigDecimal amount = new BigDecimal(normalizedText.trim());
-                        if (amount.compareTo(BigDecimal.ZERO) <= 0) {
+                    switch (invoiceService.setAmount(invoice, userText)) {
+                        case INVALID_AMOUNT -> {
                             return SendMessage.builder()
                                     .chatId(chatId)
                                     .text("Введите положительную сумму")
                                     .build();
                         }
-                        invoice.setTotalSum(amount);
-                        chatState.put(chatId, UserStatus.CREATE_INVOICE);
-                        text = " Сумма сохранена";
-                    } catch (NumberFormatException e) {
-                        return SendMessage.builder()
-                                .chatId(chatId)
-                                .text("Не удалось распознать сумму. Введите положительное число, например: 1500.50")
-                                .build();
+                        case AMOUNT_SAVED -> {
+                            chatState.put(chatId, UserStatus.CREATE_INVOICE);
+                            text = " Сумма сохранена";
+                        }
+                        case INVALID_FORMAT -> {
+                            return SendMessage.builder()
+                                    .chatId(chatId)
+                                    .text("Не удалось распознать сумму. Введите положительное число, например: 1500.50")
+                                    .build();
+                        }
                     }
                 }
                 case WAITING_FOR_DEADLINE -> {
-                    DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd.MM.yyyy");
-
-                    try {
-                        LocalDate deadline = LocalDate.parse(userText.trim(), formatter);
-                        if (deadline.isBefore(LocalDate.now())) {
+                    switch (invoiceService.setDate(invoice, userText)) {
+                        case PAST_DATE -> {
                             return SendMessage.builder()
                                     .chatId(chatId)
                                     .text("Эта дата уже прошла. Укажите сегодняшний или будущий срок оплаты")
                                     .build();
                         }
-                        invoice.setDateExpiration(deadline);
-                        chatState.put(chatId, UserStatus.CREATE_INVOICE);
-                        text = "Срок оплаты сохранён";
-
-                    } catch (DateTimeParseException e) {
-                        return SendMessage.builder()
-                                .chatId(chatId)
-                                .text("Неверный формат даты. Используйте ДД.ММ.ГГГГ, например: 30.12.2026")
-                                .build();
-                    }
-                    if (invoice.getClientName() != null && !invoice.getClientName().isBlank() && invoice.getFreelancer() != null
-                            && invoice.getService() != null && !invoice.getService().isBlank()
-                            && invoice.getDateOfCreation() != null && invoice.getDateExpiration() != null
-                            && invoice.getPaidSum() != null && invoice.getTotalSum() != null) {
-                        invoiceRepository.save(invoice);
-                        chatState.put(chatId, UserStatus.MAIN_MENU);
-                        dataMemory.remove(chatId);
-                        return SendMessage.builder()
-                                .chatId(chatId)
-                                .text("Счёт успешно добавлен! Отправьте эту ссылку заказчику, что бы прекрепить счёт: " + BOT_LINK_PREFIX + BOT_NAME + INVOICE_START_PREFIX + invoice.getInviteCode())
-                                .build();
-
+                        case SAVED_DATE -> {
+                            chatState.put(chatId, UserStatus.CREATE_INVOICE);
+                            text = "Срок оплаты сохранён";
+                        }
+                        case INVALID_FORMAT -> {
+                            return SendMessage.builder()
+                                    .chatId(chatId)
+                                    .text("Неверный формат даты. Используйте ДД.ММ.ГГГГ, например: 30.12.2026")
+                                    .build();
+                        }
                     }
                 }
                 case CREATE_INVOICE -> {
@@ -204,7 +177,8 @@ public class InvoiceHandler {
                 .text(text)
                 .build();
     }
-    public SendMessage replyToMyInvoices(long chatId){
+
+    public SendMessage replyToMyInvoices(long chatId) {
         return SendMessage.builder()
                 .chatId(chatId)
                 .text("Пока недоступно ")
@@ -244,6 +218,29 @@ public class InvoiceHandler {
                     .chatId(chatId)
                     .text(ADD_DEADLINE)
                     .build();
+        }
+        if (callBackData.equals("invoice_ready")){
+            Invoice invoice = dataMemory.get(chatId);
+            if (invoice == null){
+                return SendMessage.builder()
+                        .chatId(chatId)
+                        .text("Счет не найден")
+                        .build();
+            }
+            if (invoiceService.trySaveInvoice(invoice)){
+                chatState.put(chatId, UserStatus.MAIN_MENU);
+                dataMemory.remove(chatId);
+                return SendMessage.builder()
+                        .chatId(chatId)
+                        .text("Счёт успешно добавлен! Отправьте эту ссылку заказчику, что бы прекрепить счёт: " + BOT_LINK_PREFIX + BOT_NAME + INVOICE_START_PREFIX + invoice.getInviteCode())
+                        .build();
+            }else {
+                return SendMessage.builder()
+                        .chatId(chatId)
+                        .text("Не удалось создать счёт! Данные незаполнены!")
+                        .build();
+            }
+
         }
         return SendMessage.builder()
                 .chatId(chatId)

@@ -34,6 +34,7 @@ public class Keyboard {
         InlineKeyboardRow row1 = new InlineKeyboardRow();
         InlineKeyboardRow row2 = new InlineKeyboardRow();
         InlineKeyboardRow row3 = new InlineKeyboardRow();
+        InlineKeyboardRow row4 = new InlineKeyboardRow();
         InlineKeyboardButton addClientButton = InlineKeyboardButton.builder()
                 .callbackData("invoice_client")
                 .text("ФИО клиента")
@@ -54,14 +55,21 @@ public class Keyboard {
                 .text("Срок оплаты")
                 .build();
 
+        InlineKeyboardButton invoiceIsReadyButton = InlineKeyboardButton.builder()
+                .callbackData("invoice_ready")
+                .text("Готово")
+                .build();
+
         row.add(addClientButton);
         row1.add(addServiceButton);
         row2.add(addAmountButton);
         row3.add(addDeadlineButton);
+        row4.add(invoiceIsReadyButton);
         list.add(row);
         list.add(row1);
         list.add(row2);
         list.add(row3);
+        list.add(row4);
 
         return InlineKeyboardMarkup.builder()
                 .keyboard(list)
