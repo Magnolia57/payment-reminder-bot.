@@ -11,6 +11,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -101,8 +102,19 @@ public class InvoiceService {
                 && invoice.getPaidSum() != null && invoice.getTotalSum() != null) {
             invoiceRepository.save(invoice);
             return true;
-        }else {
+        } else {
             return false;
         }
+    }
+
+    public List<Invoice> getInvoicesByFreelancer(long telegramUserId) {
+        Optional<User> userOptional = userRepository.findByTelegramId(telegramUserId);
+        if (userOptional.isEmpty()) {
+            return List.of();
+        }
+        User user = userOptional.get();
+        List<Invoice> freelancerInvoices = invoiceRepository.findByFreelancer(user);
+        return freelancerInvoices;
+
     }
 }

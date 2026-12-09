@@ -54,7 +54,7 @@ public class PaymentReminderBot implements SpringLongPollingBot, LongPollingSing
             } else if (userText.equals("Создать счёт")) {
                 message = invoiceHandler.replyToCreateInvoice(chatId, telegramUserId);
             } else if (userText.equals("Мои счета")) {
-                message = invoiceHandler.replyToMyInvoices(chatId);
+                message = invoiceHandler.replyToMyInvoices(chatId,telegramUserId);
             } else {
                 message = invoiceHandler.handleText(chatId, userText);
             }

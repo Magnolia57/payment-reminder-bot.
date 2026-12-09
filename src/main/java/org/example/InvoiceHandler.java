@@ -8,6 +8,8 @@ import org.springframework.stereotype.Component;
 import org.telegram.telegrambots.meta.api.methods.send.SendMessage;
 import org.telegram.telegrambots.meta.api.objects.CallbackQuery;
 
+import java.time.format.DateTimeFormatter;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -178,10 +180,26 @@ public class InvoiceHandler {
                 .build();
     }
 
-    public SendMessage replyToMyInvoices(long chatId) {
+    public SendMessage replyToMyInvoices(long chatId,long telegramUserId) {
+        List<Invoice> invoices = invoiceService.getInvoicesByFreelancer(telegramUserId);
+        if (invoices.isEmpty()){
+            return  SendMessage.builder()
+                    .chatId(chatId)
+                    .text("У вас пока нет счетов")
+                    .build();
+        }
+        StringBuilder text = new StringBuilder("Ваши счета:\n");
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd.MM.yyyy");
+        for (Invoice invoice:invoices){
+            text.append("👤 Клиент: ").append(invoice.getClientName()).append("\n");
+            text.append("🛠️Услуга: ").append(invoice.getService()).append("\n");
+            text.append("📅 Создан - Дедлайн: ").append(invoice.getDateOfCreation().format(formatter)+ " - " + invoice.getDateExpiration().format(formatter)).append("\n");
+            text.append("💰 Внесено: ").append(invoice.getPaidSum()).append("\n");
+            text.append("💵 Итого: ").append(invoice.getTotalSum()).append("\n"+"\n");
+        }
         return SendMessage.builder()
                 .chatId(chatId)
-                .text("Пока недоступно ")
+                .text(text.toString())
                 .build();
     }
 
