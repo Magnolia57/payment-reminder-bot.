@@ -1,5 +1,6 @@
 package org.example;
 
+import jakarta.persistence.criteria.CriteriaBuilder;
 import org.example.entities.Invoice;
 import org.example.entities.InvoiceStatus;
 import org.example.entities.User;
@@ -25,7 +26,7 @@ public class InvoiceService {
         this.invoiceRepository = invoiceRepository;
     }
 
-    public InvoiceLinkResult invoiceLink(String inviteCode, long telegramUserId) {
+    public InvoiceLinkResult invoiceLink(String inviteCode, long telegramUserId,String userName) {
         Optional<Invoice> invoiceOptional = invoiceRepository.findByInviteCode(inviteCode);
         if (invoiceOptional.isEmpty()) {
             return InvoiceLinkResult.INVOICE_NOT_FOUND;
@@ -40,6 +41,7 @@ public class InvoiceService {
         if (clientOptional.isEmpty()) {
             client = new User();
             client.setTelegramId(telegramUserId);
+            client.setUserName(userName);
             userRepository.save(client);
         } else {
             client = clientOptional.get();
@@ -116,5 +118,14 @@ public class InvoiceService {
         List<Invoice> freelancerInvoices = invoiceRepository.findByFreelancer(user);
         return freelancerInvoices;
 
+    }
+    public List <Invoice> getInvoicesByClient (long telegramUserId){
+        Optional <User> userOptional = userRepository.findByTelegramId(telegramUserId);
+        if(userOptional.isEmpty()){
+            return List.of();
+        }
+        User user = userOptional.get();
+        List<Invoice> clientInvoices = invoiceRepository.findByStatusNotAndClient(InvoiceStatus.PAYMENT_ACCEPTED,user);
+        return clientInvoices;
     }
 }

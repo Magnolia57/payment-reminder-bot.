@@ -75,4 +75,25 @@ public class Keyboard {
                 .keyboard(list)
                 .build();
     }
+    public InlineKeyboardMarkup  myInvoicesKeyboard(){
+        List<InlineKeyboardRow> list = new ArrayList<>();
+        InlineKeyboardRow row = new InlineKeyboardRow();
+
+        InlineKeyboardButton issuedInvoicesButton = InlineKeyboardButton.builder()
+                .callbackData("issued_invoices")
+                .text("Выставленные")
+                .build();
+        InlineKeyboardButton invoicesToPayButton = InlineKeyboardButton.builder()
+                .callbackData("invoice_to_pay")
+                .text("К оплате")
+                .build();
+        row.add(issuedInvoicesButton);
+        row.add(invoicesToPayButton);
+        list.add(row);
+
+        return InlineKeyboardMarkup.builder()
+                .keyboard(list)
+                .build();
+
+    }
 }
