@@ -1,5 +1,6 @@
 package org.example;
 
+import org.example.entities.Invoice;
 import org.springframework.stereotype.Component;
 import org.telegram.telegrambots.meta.api.objects.replykeyboard.InlineKeyboardMarkup;
 import org.telegram.telegrambots.meta.api.objects.replykeyboard.ReplyKeyboardMarkup;
@@ -14,6 +15,7 @@ import java.util.List;
 public class Keyboard {
     private final static String CREATE_BUTTON = "Создать счёт";
     private final static String MY_INVOICES_BUTTON = "Мои счета";
+    public final static String VIEW_INVOICE_PREFIX = "view_invoice_";
 
     public ReplyKeyboardMarkup createInvoiceKeyboard() {
         KeyboardRow row = new KeyboardRow();
@@ -95,5 +97,20 @@ public class Keyboard {
                 .keyboard(list)
                 .build();
 
+    }
+    public InlineKeyboardMarkup  invoicesToPayKeyboard(List<Invoice> invoices){
+        List<InlineKeyboardRow> list = new ArrayList<>();
+        for (Invoice invoice:invoices){
+            InlineKeyboardRow row = new InlineKeyboardRow();
+            InlineKeyboardButton button = InlineKeyboardButton.builder()
+                    .callbackData(VIEW_INVOICE_PREFIX+invoice.getId())
+                    .text(invoice.getService() + " - " + invoice.getTotalSum())
+                    .build();
+            row.add(button);
+            list.add(row);
+        }
+        return InlineKeyboardMarkup.builder()
+                .keyboard(list)
+                .build();
     }
 }

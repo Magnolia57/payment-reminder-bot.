@@ -62,7 +62,7 @@ public class InvoiceHandler {
 
     public SendMessage replyToInvoiceLink(long chatId, String userText, long telegramUserId, String userName) {
         String inviteCode = userText.substring(INVITE_CODE_PREFIX.length());
-        switch (invoiceService.invoiceLink(inviteCode, telegramUserId,userName)) {
+        switch (invoiceService.invoiceLink(inviteCode, telegramUserId, userName)) {
             case INVOICE_NOT_FOUND -> {
                 return SendMessage.builder()
                         .chatId(chatId)
@@ -213,7 +213,8 @@ public class InvoiceHandler {
                 .text(text.toString())
                 .build();
     }
-    public SendMessage replyToInvoicesToPay (long chatId, long telegramUserId){
+
+    public SendMessage replyToInvoicesToPay(long chatId, long telegramUserId) {
         List<Invoice> invoices = invoiceService.getInvoicesByClient(telegramUserId);
         if (invoices.isEmpty()) {
             return SendMessage.builder()
@@ -221,15 +222,20 @@ public class InvoiceHandler {
                     .text("К вам пока не привязаны счета")
                     .build();
         }
+        return SendMessage.builder()
+                .chatId(chatId)
+                .text("Выберите счет")
+                .replyMarkup(keyboard.invoicesToPayKeyboard(invoices))
+                .build();
+    }
+    public SendMessage replyToInvoiceDetails( long chatId, Invoice invoice){
         StringBuilder text = new StringBuilder("Ваши счета:\n");
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd.MM.yyyy");
-        for (Invoice invoice : invoices) {
-            text.append("👤 Исполнитель: ").append(invoice.getFreelancer().getUserName()).append("\n");
-            text.append("🛠️Услуга: ").append(invoice.getService()).append("\n");
-            text.append("📅 Создан - Дедлайн: ").append(invoice.getDateOfCreation().format(formatter) + " - " + invoice.getDateExpiration().format(formatter)).append("\n");
-            text.append("💰 Внесено: ").append(invoice.getPaidSum()).append("\n");
-            text.append("💵 Итого: ").append(invoice.getTotalSum()).append("\n" + "\n");
-        }
+        text.append("👤 Исполнитель: ").append(invoice.getFreelancer().getUserName()).append("\n");
+        text.append("🛠️Услуга: ").append(invoice.getService()).append("\n");
+        text.append("📅 Создан - Дедлайн: ").append(invoice.getDateOfCreation().format(formatter) + " - " + invoice.getDateExpiration().format(formatter)).append("\n");
+        text.append("💰 Внесено: ").append(invoice.getPaidSum()).append("\n");
+        text.append("💵 Итого: ").append(invoice.getTotalSum()).append("\n" + "\n");
         return SendMessage.builder()
                 .chatId(chatId)
                 .text(text.toString())
@@ -295,10 +301,39 @@ public class InvoiceHandler {
 
         }
         if (callBackData.equals("issued_invoices")) {
-            return replyToIssuedInvoices(chatId,telegramUserId);
+            return replyToIssuedInvoices(chatId, telegramUserId);
         }
-        if (callBackData.equals("invoice_to_pay")){
-            return replyToInvoicesToPay(chatId,telegramUserId);
+        if (callBackData.equals("invoice_to_pay")) {
+            return replyToInvoicesToPay(chatId, telegramUserId);
+        }
+        if (callBackData.startsWith(Keyboard.VIEW_INVOICE_PREFIX)) {
+            String invoiceIdStr = callBackData.substring(Keyboard.VIEW_INVOICE_PREFIX.length());
+            Long invoiceId = Long.valueOf(invoiceIdStr);
+            Optional<Invoice> invoiceOptional = invoiceRepository.findById(invoiceId);
+            if (invoiceOptional.isEmpty()) {
+            return SendMessage.builder()
+                    .chatId(chatId)
+                    .text("Не удалось найти данный счет")
+                    .build();
+            }
+            Invoice invoice = invoiceOptional.get();
+            User client = invoice.getClient();
+            if (client == null){
+                return SendMessage.builder()
+                        .chatId(chatId)
+                        .text("Пользователь не найден")
+                        .build();
+            }
+            Long userTelegramId = client.getTelegramId();
+            if (userTelegramId.equals(telegramUserId)){
+               return replyToInvoiceDetails(chatId,invoice);
+            }else {
+                return SendMessage.builder()
+                        .chatId(chatId)
+                        .text("Счет недоступен")
+                        .build();
+            }
+
         }
         return SendMessage.builder()
                 .chatId(chatId)
