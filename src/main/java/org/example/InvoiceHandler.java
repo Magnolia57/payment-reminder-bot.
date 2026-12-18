@@ -23,7 +23,7 @@ public class InvoiceHandler {
     private final UserRepository userRepository;
     private final InvoiceRepository invoiceRepository;
     private final InvoiceService invoiceService;
-
+    private NoticeService noticeService;
 
     private final static String START_TEXT = "Привет! нажмите на кнопку, что бы создать новый счет";
     private final static String ADD_CLIENT_NAME = "Введите ФИО клиента";
@@ -38,13 +38,14 @@ public class InvoiceHandler {
     private final static String INVITE_CODE_PREFIX = "/start invoice_";
 
 
-    public InvoiceHandler(Keyboard keyboard, Map<Long, UserStatus> chatState, Map<Long, Invoice> dataMemory, UserRepository userRepository, InvoiceRepository invoiceRepository, InvoiceService invoiceService) {
+    public InvoiceHandler(Keyboard keyboard, Map<Long, UserStatus> chatState, Map<Long, Invoice> dataMemory, UserRepository userRepository, InvoiceRepository invoiceRepository, InvoiceService invoiceService,NoticeService noticeService) {
         this.keyboard = keyboard;
         this.chatState = chatState;
         this.dataMemory = dataMemory;
         this.userRepository = userRepository;
         this.invoiceRepository = invoiceRepository;
         this.invoiceService = invoiceService;
+        this.noticeService = noticeService;
     }
 
     public SendMessage replyToStart(long chatId, long telegramUserId, String userName) {
@@ -360,7 +361,7 @@ public class InvoiceHandler {
             Long clientTelegramId = client.getTelegramId();
             if (clientTelegramId.equals(telegramUserId)) {
                 invoiceService.markPaymentSent(invoice);
-
+                noticeService.sendPaymentConfirmationRequest(invoice);
                 return SendMessage.builder()
                         .chatId(chatId)
                         .text("Вы сообщили об оплате")

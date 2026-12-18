@@ -15,12 +15,12 @@ import java.util.List;
 public class NoticeService {
     private final InvoiceRepository invoiceRepository;
     private final NoticeHandler noticeHandler;
-    private final PaymentReminderBot paymentReminderBot;
+    private final MessageSender messageSender;
 
-    public NoticeService(InvoiceRepository invoiceRepository, NoticeHandler noticeHandler,PaymentReminderBot paymentReminderBot) {
+    public NoticeService(InvoiceRepository invoiceRepository, NoticeHandler noticeHandler,MessageSender messageSender) {
         this.invoiceRepository = invoiceRepository;
         this.noticeHandler = noticeHandler;
-        this.paymentReminderBot = paymentReminderBot;
+        this.messageSender = messageSender;
     }
 
     @Scheduled(cron = "0 0 10 * * *")
@@ -32,13 +32,13 @@ public class NoticeService {
             if (invoice.getClient() != null) {
                 if (invoice.getStatus().equals(InvoiceStatus.CREATED) || invoice.getStatus().equals(InvoiceStatus.PAYMENT_SENT) ){
                 SendMessage noticeMessage = noticeHandler.assembleNotice(invoice);
-                paymentReminderBot.executeMessage(noticeMessage);
+                messageSender.executeMessage(noticeMessage);
                 }
             }
         }
     }
     public void sendPaymentConfirmationRequest(Invoice invoice){
         SendMessage sendPaymentMessage = noticeHandler.assemblePaymentConfirmationRequest(invoice);
-        paymentReminderBot.executeMessage(sendPaymentMessage);
+        messageSender.executeMessage(sendPaymentMessage);
     }
 }
