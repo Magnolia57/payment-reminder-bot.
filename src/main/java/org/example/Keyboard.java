@@ -16,6 +16,9 @@ public class Keyboard {
     private final static String CREATE_BUTTON = "Создать счёт";
     private final static String MY_INVOICES_BUTTON = "Мои счета";
     public final static String VIEW_INVOICE_PREFIX = "view_invoice_";
+    public final static String PAID_INVOICE_PREFIX = "paid_invoice_";
+    public final static String PAYMENT_CONFIRMATION = "payment_confirmation_";
+    public final static String PAYMENT_FAILED = "payment_failed_";
 
     public ReplyKeyboardMarkup createInvoiceKeyboard() {
         KeyboardRow row = new KeyboardRow();
@@ -109,6 +112,37 @@ public class Keyboard {
             row.add(button);
             list.add(row);
         }
+        return InlineKeyboardMarkup.builder()
+                .keyboard(list)
+                .build();
+    }
+    public  InlineKeyboardMarkup paidInvoiceKeyboard (long invoiceId){
+        List<InlineKeyboardRow> list = new ArrayList<>();
+        InlineKeyboardRow row = new InlineKeyboardRow();
+        InlineKeyboardButton paidButton = InlineKeyboardButton.builder()
+                .callbackData(PAID_INVOICE_PREFIX + invoiceId)
+                .text("Оплатил")
+                .build();
+        row.add(paidButton);
+        list.add(row);
+        return InlineKeyboardMarkup.builder()
+                .keyboard(list)
+                .build();
+    }
+    public InlineKeyboardMarkup paymentConfirmationRequestKeyboard (long invoiceId){
+        List<InlineKeyboardRow> list = new ArrayList<>();
+        InlineKeyboardRow row = new InlineKeyboardRow();
+        InlineKeyboardButton confirmationButton = InlineKeyboardButton.builder()
+                .callbackData(PAYMENT_CONFIRMATION+ invoiceId)
+                .text("Подтвердить оплату")
+                .build();
+        InlineKeyboardButton paymentFailedButton = InlineKeyboardButton.builder()
+                .callbackData(PAYMENT_FAILED + invoiceId)
+                .text("Оплата не пришла")
+                .build();
+        row.add(confirmationButton);
+        row.add(paymentFailedButton);
+        list.add(row);
         return InlineKeyboardMarkup.builder()
                 .keyboard(list)
                 .build();

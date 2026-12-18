@@ -26,7 +26,7 @@ public class InvoiceService {
         this.invoiceRepository = invoiceRepository;
     }
 
-    public InvoiceLinkResult invoiceLink(String inviteCode, long telegramUserId,String userName) {
+    public InvoiceLinkResult invoiceLink(String inviteCode, long telegramUserId, String userName) {
         Optional<Invoice> invoiceOptional = invoiceRepository.findByInviteCode(inviteCode);
         if (invoiceOptional.isEmpty()) {
             return InvoiceLinkResult.INVOICE_NOT_FOUND;
@@ -119,13 +119,19 @@ public class InvoiceService {
         return freelancerInvoices;
 
     }
-    public List <Invoice> getInvoicesByClient (long telegramUserId){
-        Optional <User> userOptional = userRepository.findByTelegramId(telegramUserId);
-        if(userOptional.isEmpty()){
+
+    public List<Invoice> getInvoicesByClient(long telegramUserId) {
+        Optional<User> userOptional = userRepository.findByTelegramId(telegramUserId);
+        if (userOptional.isEmpty()) {
             return List.of();
         }
         User user = userOptional.get();
-        List<Invoice> clientInvoices = invoiceRepository.findByStatusNotAndClient(InvoiceStatus.PAYMENT_ACCEPTED,user);
+        List<Invoice> clientInvoices = invoiceRepository.findByStatusNotAndClient(InvoiceStatus.PAYMENT_ACCEPTED, user);
         return clientInvoices;
+    }
+
+    public void markPaymentSent (Invoice invoice){
+        invoice.setStatus(InvoiceStatus.PAYMENT_SENT);
+        invoiceRepository.save(invoice);
     }
 }

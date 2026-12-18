@@ -1,5 +1,6 @@
 package org.example;
 
+import jakarta.persistence.criteria.CriteriaBuilder;
 import org.example.entities.Invoice;
 import org.example.entities.InvoiceStatus;
 import org.example.repositories.InvoiceRepository;
@@ -35,5 +36,9 @@ public class NoticeService {
                 }
             }
         }
+    }
+    public void sendPaymentConfirmationRequest(Invoice invoice){
+        SendMessage sendPaymentMessage = noticeHandler.assemblePaymentConfirmationRequest(invoice);
+        paymentReminderBot.executeMessage(sendPaymentMessage);
     }
 }
