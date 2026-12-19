@@ -360,6 +360,12 @@ public class InvoiceHandler {
             }
             Long clientTelegramId = client.getTelegramId();
             if (clientTelegramId.equals(telegramUserId)) {
+                if (!invoice.getStatus().equals(InvoiceStatus.CREATED)){
+                    return  SendMessage.builder()
+                            .chatId(chatId)
+                            .text("Оплата уже отмечена")
+                            .build();
+                }
                 invoiceService.markPaymentSent(invoice);
                 noticeService.sendPaymentConfirmationRequest(invoice);
                 return SendMessage.builder()
