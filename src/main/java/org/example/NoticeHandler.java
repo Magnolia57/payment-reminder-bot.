@@ -30,13 +30,36 @@ public class NoticeHandler {
         String service = invoice.getService();
         String clientName = invoice.getClientName();
         BigDecimal sum = invoice.getTotalSum();
-        String sumStr = String.valueOf(sum);
         long invoiceId = invoice.getId();
         return SendMessage.builder()
                 .chatId(freelancerTelegramId)
                 .text("Клиент " + clientName + " запросил подтверждение на оплату услуги " + service +
-                        "\nНа сумму: " + sumStr)
+                        "\nНа сумму: " + sum)
                 .replyMarkup(keyboard.paymentConfirmationRequestKeyboard(invoiceId))
+                .build();
+    }
+    public SendMessage assemblePaymentConfirmationNotice(Invoice invoice){
+        User client = invoice.getClient();
+        Long clientTelegramId = client.getTelegramId();
+        String service = invoice.getService();
+        BigDecimal sum = invoice.getTotalSum();
+        return SendMessage.builder()
+                .chatId(clientTelegramId)
+                .text("Исполнитель подтвердил платеж на услугу " + service +
+                        "\nНа сумму " + sum)
+                .build();
+    }
+    public SendMessage assemblePaymentRejectionNotice(Invoice invoice){
+        User client = invoice.getClient();
+        User freelancer = invoice.getFreelancer();
+        Long clientTelegramId = client.getTelegramId();
+        String service = invoice.getService();
+        BigDecimal sum = invoice.getTotalSum();
+        String userNameFreelancer = freelancer.getUserName();
+        return SendMessage.builder()
+                .chatId(clientTelegramId)
+                .text("Исполнителю не пришёл платеж на услугу " + service +
+                        "\nНа сумму " + sum + ". Платёж отклонен, свяжитесь с исполнителем: @" + userNameFreelancer )
                 .build();
     }
 }

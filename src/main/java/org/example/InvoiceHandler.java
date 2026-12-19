@@ -38,7 +38,7 @@ public class InvoiceHandler {
     private final static String INVITE_CODE_PREFIX = "/start invoice_";
 
 
-    public InvoiceHandler(Keyboard keyboard, Map<Long, UserStatus> chatState, Map<Long, Invoice> dataMemory, UserRepository userRepository, InvoiceRepository invoiceRepository, InvoiceService invoiceService,NoticeService noticeService) {
+    public InvoiceHandler(Keyboard keyboard, Map<Long, UserStatus> chatState, Map<Long, Invoice> dataMemory, UserRepository userRepository, InvoiceRepository invoiceRepository, InvoiceService invoiceService, NoticeService noticeService) {
         this.keyboard = keyboard;
         this.chatState = chatState;
         this.dataMemory = dataMemory;
@@ -373,12 +373,74 @@ public class InvoiceHandler {
                         .build();
             }
         }
-            return SendMessage.builder()
-                    .chatId(chatId)
-                    .text("Неизвестная кнопка")
-                    .build();
-
-
+        if (callBackData.startsWith(Keyboard.PAYMENT_CONFIRMATION)) {
+            String invoiceIdStr = callBackData.substring(Keyboard.PAYMENT_CONFIRMATION.length());
+            Long invoiceId = Long.valueOf(invoiceIdStr);
+            Optional<Invoice> invoiceOptional = invoiceRepository.findById(invoiceId);
+            if (invoiceOptional.isEmpty()) {
+                return SendMessage.builder()
+                        .chatId(chatId)
+                        .text("Невозможно подтвердить платёж, счёт не найден")
+                        .build();
+            }
+            Invoice invoice = invoiceOptional.get();
+            Long freelancerTelegramId = invoice.getFreelancer().getTelegramId();
+            if (freelancerTelegramId.equals(telegramUserId)) {
+                if (!invoice.getStatus().equals(InvoiceStatus.PAYMENT_SENT)) {
+                    return SendMessage.builder()
+                            .chatId(chatId)
+                            .text("Счёт не ожидает подтверждение оплаты")
+                            .build();
+                }
+                invoiceService.confirmPayment(invoice);
+                noticeService.sendPaymentConfirmationNotice(invoice);
+                return SendMessage.builder()
+                        .chatId(chatId)
+                        .text("Платёж подтвержден")
+                        .build();
+            } else {
+                return SendMessage.builder()
+                        .chatId(chatId)
+                        .text("Счёт недоступен")
+                        .build();
+            }
+        }
+        if (callBackData.startsWith(Keyboard.PAYMENT_FAILED)) {
+            String invoiceIdStr = callBackData.substring(Keyboard.PAYMENT_FAILED.length());
+            Long invoiceId = Long.valueOf(invoiceIdStr);
+            Optional<Invoice> invoiceOptional = invoiceRepository.findById(invoiceId);
+            if (invoiceOptional.isEmpty()) {
+                return SendMessage.builder()
+                        .chatId(chatId)
+                        .text("Невозможно отклонить платёж, счёт не найден")
+                        .build();
+            }
+            Invoice invoice = invoiceOptional.get();
+            Long freelancerTelegramId = invoice.getFreelancer().getTelegramId();
+            if (freelancerTelegramId.equals(telegramUserId)) {
+                if (!invoice.getStatus().equals(InvoiceStatus.PAYMENT_SENT)) {
+                    return SendMessage.builder()
+                        .chatId(chatId)
+                            .text("Счёт не ожидает подтверждение оплаты")
+                            .build();
+                }
+                invoiceService.rejectPayment(invoice);
+                noticeService.sendPaymentRejectionNotice(invoice);
+                return SendMessage.builder()
+                        .chatId(chatId)
+                        .text("Вы отклонили платёж")
+                        .build();
+            } else {
+                return SendMessage.builder()
+                        .chatId(chatId)
+                        .text("Счёт недоступен")
+                        .build();
+            }
+        }
+        return SendMessage.builder()
+                .chatId(chatId)
+                .text("Неизвестная кнопка")
+                .build();
 
 
     }

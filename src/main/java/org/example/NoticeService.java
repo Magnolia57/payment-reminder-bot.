@@ -41,4 +41,12 @@ public class NoticeService {
         SendMessage sendPaymentMessage = noticeHandler.assemblePaymentConfirmationRequest(invoice);
         messageSender.executeMessage(sendPaymentMessage);
     }
+    public void sendPaymentConfirmationNotice (Invoice invoice){
+        SendMessage sendConfirmMessage = noticeHandler.assemblePaymentConfirmationNotice(invoice);
+        messageSender.executeMessage(sendConfirmMessage);
+    }
+    public void sendPaymentRejectionNotice (Invoice invoice){
+        SendMessage sendFailedMessage = noticeHandler.assemblePaymentRejectionNotice(invoice);
+        messageSender.executeMessage(sendFailedMessage);
+    }
 }

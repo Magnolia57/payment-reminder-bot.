@@ -134,4 +134,13 @@ public class InvoiceService {
         invoice.setStatus(InvoiceStatus.PAYMENT_SENT);
         invoiceRepository.save(invoice);
     }
+    public void confirmPayment (Invoice invoice){
+        invoice.setStatus(InvoiceStatus.PAYMENT_ACCEPTED);
+        invoice.setPaidSum(invoice.getTotalSum());
+        invoiceRepository.save(invoice);
+    }
+    public void rejectPayment (Invoice invoice){
+        invoice.setStatus(InvoiceStatus.CREATED);
+        invoiceRepository.save(invoice);
+    }
 }
