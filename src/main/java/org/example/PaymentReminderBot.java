@@ -5,6 +5,7 @@ import org.springframework.stereotype.Component;
 import org.telegram.telegrambots.longpolling.starter.SpringLongPollingBot;
 import org.telegram.telegrambots.longpolling.util.LongPollingSingleThreadUpdateConsumer;
 import org.telegram.telegrambots.meta.api.methods.send.SendMessage;
+import org.telegram.telegrambots.meta.api.methods.updatingmessages.EditMessageText;
 import org.telegram.telegrambots.meta.api.objects.Update;
 
 @Component
@@ -32,8 +33,8 @@ public class PaymentReminderBot implements SpringLongPollingBot, LongPollingSing
     @Override
     public void consume(Update update) {
         if (update.hasCallbackQuery()) {
-            SendMessage message = invoiceHandler.replyToCallback(update.getCallbackQuery());
-            messageSender.executeMessage(message);
+            EditMessageText editMessage = invoiceHandler.replyToCallback(update.getCallbackQuery());
+            messageSender.executeEditMessage(editMessage);
             messageSender.answerCallbackQuery(update.getCallbackQuery().getId());
             return;
         }
@@ -54,7 +55,9 @@ public class PaymentReminderBot implements SpringLongPollingBot, LongPollingSing
             } else if (userText.equals("Мои счета")) {
                 message = invoiceHandler.replyToMyInvoices(chatId);
             } else {
-                message = invoiceHandler.handleText(chatId, userText);
+                EditMessageText editMessageText = invoiceHandler.handleText(chatId, userText);
+                messageSender.executeEditMessage(editMessageText);
+                return;
             }
             messageSender.executeMessage(message);
         }

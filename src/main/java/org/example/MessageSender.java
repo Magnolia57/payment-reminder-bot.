@@ -3,15 +3,17 @@ package org.example;
 import org.springframework.stereotype.Component;
 import org.telegram.telegrambots.meta.api.methods.AnswerCallbackQuery;
 import org.telegram.telegrambots.meta.api.methods.send.SendMessage;
+import org.telegram.telegrambots.meta.api.methods.updatingmessages.EditMessageText;
 import org.telegram.telegrambots.meta.generics.TelegramClient;
 
 @Component
 public class MessageSender {
-    private  final TelegramClient telegramClient;
+    private final TelegramClient telegramClient;
 
-    public MessageSender(TelegramClient telegramClient){
+    public MessageSender(TelegramClient telegramClient) {
         this.telegramClient = telegramClient;
     }
+
     public void executeMessage(SendMessage message) {
         try {
             telegramClient.execute(message);
@@ -30,4 +32,13 @@ public class MessageSender {
             e.printStackTrace();
         }
     }
+
+    public void executeEditMessage(EditMessageText editMessage) {
+        try {
+            telegramClient.execute(editMessage);
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
 }
+

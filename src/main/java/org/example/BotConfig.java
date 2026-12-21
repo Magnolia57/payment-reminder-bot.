@@ -26,4 +26,8 @@ public class BotConfig {
     public Map<Long,Invoice> dataMemory(){
         return new ConcurrentHashMap<>();
     }
+    @Bean
+    public Map<Long,Integer>  invoiceMessageIds(){
+        return new ConcurrentHashMap<>();
+    }
 }
