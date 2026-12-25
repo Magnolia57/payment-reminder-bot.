@@ -7,6 +7,7 @@ import org.telegram.telegrambots.longpolling.util.LongPollingSingleThreadUpdateC
 import org.telegram.telegrambots.meta.api.methods.send.SendMessage;
 import org.telegram.telegrambots.meta.api.methods.updatingmessages.EditMessageText;
 import org.telegram.telegrambots.meta.api.objects.Update;
+import org.telegram.telegrambots.meta.api.objects.message.Message;
 
 @Component
 public class PaymentReminderBot implements SpringLongPollingBot, LongPollingSingleThreadUpdateConsumer {
@@ -32,9 +33,22 @@ public class PaymentReminderBot implements SpringLongPollingBot, LongPollingSing
 
     @Override
     public void consume(Update update) {
+
         if (update.hasCallbackQuery()) {
-            EditMessageText editMessage = invoiceHandler.replyToCallback(update.getCallbackQuery());
-            messageSender.executeEditMessage(editMessage);
+            String callBackData = update.getCallbackQuery().getData();
+            if (callBackData.equals("invoice_client") || callBackData.equals("invoice_service")
+                    || callBackData.equals("invoice_amount") || callBackData.equals("invoice_deadline")) {
+                SendMessage message = invoiceHandler.replyToInvoiceFieldCallback(update.getCallbackQuery());
+                Message sentMessage = messageSender.executeMessage(message);
+                if (sentMessage != null) {
+                    Integer messageId = sentMessage.getMessageId();
+                    long chatId = sentMessage.getChatId();
+                    invoiceHandler.rememberInvoiceMessageId(chatId, messageId);
+                }
+            } else {
+                EditMessageText editMessage = invoiceHandler.replyToCallback(update.getCallbackQuery());
+                messageSender.executeEditMessage(editMessage);
+            }
             messageSender.answerCallbackQuery(update.getCallbackQuery().getId());
             return;
         }

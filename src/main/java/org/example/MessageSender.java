@@ -4,6 +4,7 @@ import org.springframework.stereotype.Component;
 import org.telegram.telegrambots.meta.api.methods.AnswerCallbackQuery;
 import org.telegram.telegrambots.meta.api.methods.send.SendMessage;
 import org.telegram.telegrambots.meta.api.methods.updatingmessages.EditMessageText;
+import org.telegram.telegrambots.meta.api.objects.message.Message;
 import org.telegram.telegrambots.meta.generics.TelegramClient;
 
 @Component
@@ -14,11 +15,12 @@ public class MessageSender {
         this.telegramClient = telegramClient;
     }
 
-    public void executeMessage(SendMessage message) {
+    public Message executeMessage(SendMessage message) {
         try {
-            telegramClient.execute(message);
+            return telegramClient.execute(message);
         } catch (Exception e) {
             e.printStackTrace();
+            return null;
         }
     }
 
